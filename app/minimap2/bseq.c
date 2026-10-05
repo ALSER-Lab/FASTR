@@ -69,16 +69,12 @@ static inline void kseq2bseq(kseq_t *ks, mm_bseq1_t *s, int with_qual, int with_
 		fprintf(stderr, "[WARNING]\033[1;31m empty sequence name in the input.\033[0m\n");
 	s->name = kstrdup(&ks->name);
 	s->seq = kstrdup(&ks->seq);
-	/* --- START: ALSER
 	for (i = 0; i < (int)ks->seq.l; ++i) // convert U to T
 		if (s->seq[i] == 'u' || s->seq[i] == 'U')
 			--s->seq[i];
-	/*/// --- END: ALSER
 	s->qual = with_qual && ks->qual.l? kstrdup(&ks->qual) : 0;
 	s->comment = with_comment && ks->comment.l? kstrdup(&ks->comment) : 0;
 	s->l_seq = ks->seq.l;
-	
-	//fprintf(stderr, "@@NEW\n%s\n%s\n", s->name, s->seq);
 }
 
 mm_bseq1_t *mm_bseq_read3(mm_bseq_file_t *fp, int64_t chunk_size, int with_qual, int with_comment, int frag_mode, int *n_)
@@ -94,89 +90,24 @@ mm_bseq1_t *mm_bseq_read3(mm_bseq_file_t *fp, int64_t chunk_size, int with_qual,
 		size = fp->s.l_seq;
 		memset(&fp->s, 0, sizeof(mm_bseq1_t));
 	}
-	// --- START: ALSER changes to adapt to FASTR ---
-	static const uint8_t map_table[256] = {
-		/* 0-2 (N) */
-		'N', 'N', 'N',
-		/* 3-65 (A) - 63 values */
-		'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A',
-		'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A',
-		'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A',
-		'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A',
-		/* 129-191 (G) - 63 values */
-		'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G',
-		'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G',
-		'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G',
-		'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G',
-		/* 66-128 (C) - 63 values */
-		'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C',
-		'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C',
-		'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C',
-		'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C',
-		/* 192-253 (T) - 62 values */
-		'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
-		'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
-		'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
-		'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
-		/* 254-255 (N) */
-		'N', 'N'
-	};
-	// This is to avoid applying FASTR interpretation to FASTA files (first argument in minimap2)
-	static mm_bseq_file_t *first_fp = NULL;
-    if (first_fp == NULL) first_fp = fp;
-	// --- END: ALSER changes to adapt to FASTR ---
-	if (fp != first_fp) {// --- START: ALSER changes to adapt to FASTR --- // ---END
-		while ((ret = kseq_read(ks)) >= 0) {
-			mm_bseq1_t *s;
-			assert(ks->seq.l <= INT32_MAX);
-			// --- START: ALSER changes to adapt to FASTR ---
-			// Check if it is not the first parameter (FASTA), then it is a FASTQ
-			//fprintf(stderr,"@@OLD\n%s\n%s\n", ks->name.s, ks->seq.s);
-			for (int i = 0; i < ks->seq.l; ++i) {
-				// Direct index lookup: 
-				ks->seq.s[i] = map_table[(uint8_t)ks->seq.s[i]];
-			}
-			//fprintf(stderr,"@@NEW\n%s\n%s\n", ks->name.s, ks->seq.s);
-			// --- END: ALSER changes to adapt to FASTR ---
-
-			if (a.m == 0) kv_resize(mm_bseq1_t, 0, a, 256);
-			kv_pushp(mm_bseq1_t, 0, a, &s);
-			kseq2bseq(ks, s, with_qual, with_comment);
-			size += s->l_seq;
-			if (size >= chunk_size) {
-				if (frag_mode && a.a[a.n-1].l_seq < CHECK_PAIR_THRES) {
-					while ((ret = kseq_read(ks)) >= 0) {
-						kseq2bseq(ks, &fp->s, with_qual, with_comment);
-						if (mm_qname_same(fp->s.name, a.a[a.n-1].name)) {
-							kv_push(mm_bseq1_t, 0, a, fp->s);
-							memset(&fp->s, 0, sizeof(mm_bseq1_t));
-						} else break;
-					}
+	while ((ret = kseq_read(ks)) >= 0) {
+		mm_bseq1_t *s;
+		assert(ks->seq.l <= INT32_MAX);
+		if (a.m == 0) kv_resize(mm_bseq1_t, 0, a, 256);
+		kv_pushp(mm_bseq1_t, 0, a, &s);
+		kseq2bseq(ks, s, with_qual, with_comment);
+		size += s->l_seq;
+		if (size >= chunk_size) {
+			if (frag_mode && a.a[a.n-1].l_seq < CHECK_PAIR_THRES) {
+				while ((ret = kseq_read(ks)) >= 0) {
+					kseq2bseq(ks, &fp->s, with_qual, with_comment);
+					if (mm_qname_same(fp->s.name, a.a[a.n-1].name)) {
+						kv_push(mm_bseq1_t, 0, a, fp->s);
+						memset(&fp->s, 0, sizeof(mm_bseq1_t));
+					} else break;
 				}
-				break;
 			}
-		}
-	}
-	else{
-		while ((ret = kseq_read(ks)) >= 0) {
-			mm_bseq1_t *s;
-			assert(ks->seq.l <= INT32_MAX);
-			if (a.m == 0) kv_resize(mm_bseq1_t, 0, a, 256);
-			kv_pushp(mm_bseq1_t, 0, a, &s);
-			kseq2bseq(ks, s, with_qual, with_comment);
-			size += s->l_seq;
-			if (size >= chunk_size) {
-				if (frag_mode && a.a[a.n-1].l_seq < CHECK_PAIR_THRES) {
-					while ((ret = kseq_read(ks)) >= 0) {
-						kseq2bseq(ks, &fp->s, with_qual, with_comment);
-						if (mm_qname_same(fp->s.name, a.a[a.n-1].name)) {
-							kv_push(mm_bseq1_t, 0, a, fp->s);
-							memset(&fp->s, 0, sizeof(mm_bseq1_t));
-						} else break;
-					}
-				}
-				break;
-			}
+			break;
 		}
 	}
 	if (ret < -1) {

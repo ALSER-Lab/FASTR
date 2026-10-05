@@ -15,15 +15,31 @@ conda env create -f environment.yml
 ```
 source ~/anaconda3/bin/activate root
 
-conda activate fastq_bench
+conda activate fastr
 ```
 ## Download the data
 ```
+fasterq-dump SRR37749835
+
+mason_simulator -ir GCF_000001405.40_GRCh38.p14_genomic.fna -n 10000000 -o mason_illumina_humanGenome.fastq
+
+fasterq-dump ERR13491966
+
 fasterq-dump SRR33464820
 
 fasterq-dump ERR15909551
 
-fasterq-dump ERR13491966
+fasterq-dump SRR37324004
+
+fasterq-dump SRR37629892
+
+pbsim --strategy wgs --method qshmm --qshmm ${CONDA_PREFIX}/data/QSHMM-RSII.model --depth 60 --genome /work1/malser/mohammedalser/GCF_000001405.40_GRCh38.p14_genomic.fna --pass 10 --prefix hifi-PBSIM3_quantity60x_QSHMM-RSII_humanGenomme
+
+fasterq-dump SRR37629645
+
+fasterq-dump SRR37662767
+
+fasterq-dump SRR36475960
 ```
 
 ## Download Human genome
