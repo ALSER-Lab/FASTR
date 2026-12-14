@@ -6,7 +6,7 @@
 FASTR, an efficient file format designed for lossless storage of sequencing data as scalar (numerical) formats. 
 FASTR transforms both textual DNA/RNA data (i.e., FASTQ) and their base quality scores into efficient/compact integer-based or binary representations.
 
-## Features
+## Features 
   * FASTR is at least 2x less in size than FASTQ, and hence better to read, process, transfer.
   * FASTR can be further compressed using general-purpose compression tools, such as gzip, pigz, ...
   * Extremely fast (multithreaded) and lossless FASTR-to-FASTQ & FASTQ-to-FASTR conversion.
